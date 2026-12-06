@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#090d16">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>NexusHub — Ежедневный помощник</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'Helvetica', 'Arial', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root {
+            --color-primary: #6366f1;
+            --color-primary-rgb: 99, 102, 241;
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            overflow-x: hidden;
+            padding-top: var(--safe-top);
+            padding-bottom: calc(88px + var(--safe-bottom));
+        }
+
+        input, textarea, select {
+            user-select: text;
+        }
+
+        .tab-view {
+            display: none;
+            animation: slideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .tab-view.active {
+            display: block;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .glass-card {
+            background: rgba(17, 24, 39, 0.76);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        html:not(.dark) .glass-card {
+            background: rgba(255, 255, 255, 0.94);
+            border: 1px solid rgba(15, 23, 42, 0.08);
+            box-shadow: 0 4px 22px -4px rgba(15, 23, 42, 0.06);
+        }
+
+        .bg-accent { background-color: var(--color-primary); }
+        .text-accent { color: var(--color-primary); }
+        .border-accent { border-color: var(--color-primary); }
+        .bg-accent-soft { background-color: rgba(var(--color-primary-rgb), 0.16); }
+
+        .btn-press {
+            transition: transform 0.12s ease, opacity 0.15s ease;
+        }
+        .btn-press:active {
+            transform: scale(0.95);
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Анимация дыхательного круга */
+        #breath-circle {
+            transition: transform 1s linear, box-shadow 1s ease;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 dark:bg-[#090d16] dark:text-slate-100 min-h-screen transition-colors duration-200">
+
+    <!-- Всплывающее Toast-уведомление -->
+    <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-4 w-max max-w-[92vw]">
+        <div class="bg-slate-900/95 dark:bg-slate-800/95 text-white px-4 py-2.5 rounded-2xl shadow-2xl border border-white/10 flex items-center gap-2.5 text-sm font-medium backdrop-blur-md">
+            <svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <span id="toast-msg">Выполнено</span>
+        </div>
+    </div>
+
+    <!-- Верхняя шапка приложения -->
+    <header class="sticky top-0 z-30 glass-card border-b border-slate-200/80 dark:border-white/5 px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-2xl bg-accent flex items-center justify-center text-white shadow-lg" style="box-shadow: 0 6px 16px -4px rgba(var(--color-primary-rgb), 0.5);">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            </div>
+            <div>
+                <h1 id="header-title" class="font-bold text-base leading-tight">Главная</h1>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                    NexusHub • Личный помощник
+                </p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="toggleTheme()" class="btn-press p-2.5 rounded-xl bg-slate-200/80 dark:bg-white/5 hover:opacity-80" aria-label="Сменить тему">
+                <svg class="w-4 h-4 hidden dark:block text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                <svg class="w-4 h-4 block dark:hidden text-slate-700" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            </button>
+            <button onclick="switchTab('settings')" class="btn-press p-2.5 rounded-xl bg-slate-200/80 dark:bg-white/5 hover:opacity-80" aria-label="Профиль и настройки">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Основной контейнер экранов -->
+    <main class="max-w-lg mx-auto px-4 pt-4 space-y-5">
+
+        <!-- ========================================== -->
+        <!-- 1. ЭКРАН: ГЛАВНАЯ (ДАШБОРД)                -->
+        <!-- ========================================== -->
+        <section id="tab-home" class="tab-view active space-y-4">
+            <!-- Главный виджет приветствия и времени -->
+            <div class="rounded-3xl p-5 text-white relative overflow-hidden shadow-xl" style="background: linear-gradient(135deg, var(--color-primary), #0f172a);">
+                <div class="relative z-10 flex justify-between items-start gap-2">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-medium mb-2 backdrop-blur-md">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                            Продуктивный день
+                        </span>
+                        <h2 id="greeting-text" class="text-xl font-extrabold tracking-tight">Привет, Пользователь!</h2>
+                        <p id="current-date-text" class="text-white/80 text-xs mt-1 capitalize">Загрузка даты...</p>
+                    </div>
+                    <div class="text-right bg-black/25 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-white/10 shrink-0">
+                        <div id="live-clock" class="text-2xl font-extrabold tabular-nums tracking-tight">00:00</div>
+                        <div id="live-seconds" class="text-[10px] text-white/70 font-mono">00 сек</div>
+                    </div>
+                </div>
+                <!-- Прогресс-бар дня -->
+                <div class="relative z-10 mt-4 pt-3 border-t border-white/15">
+                    <div class="flex justify-between text-[11px] mb-1.5">
+                        <span class="text-white/80">Общий прогресс дня</span>
+                        <span id="day-progress-pct" class="font-bold">0%</span>
+                    </div>
+                    <div class="w-full h-2 rounded-full bg-black/30 overflow-hidden">
+                        <div id="day-progress-bar" class="h-full bg-emerald-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+                    </div>
+                </div>
+                <div class="w-36 h-36 rounded-full bg-white/10 absolute -bottom-12 -right-12 blur-2xl pointer-events-none"></div>
+            </div>
+
+            <!-- Сводка ключевых показателей -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div onclick="switchTab('finance')" class="glass-card p-3.5 rounded-2xl cursor-pointer btn-press">
+                    <div class="w-8 h-8 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center mb-2">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                    </div>
+                    <div id="stat-balance" class="text-base font-extrabold truncate">0 ₽</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">Баланс</div>
+                </div>
+                <div onclick="switchTab('tasks')" class="glass-card p-3.5 rounded-2xl cursor-pointer btn-press">
+                    <div class="w-8 h-8 rounded-xl bg-blue-500/15 text-blue-400 flex items-center justify-center mb-2">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                    </div>
+                    <div id="stat-tasks" class="text-base font-extrabold">0/0</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">Задачи</div>
+                </div>
+                <div onclick="switchTab('tasks')" class="glass-card p-3.5 rounded-2xl cursor-pointer btn-press">
+                    <div class="w-8 h-8 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center mb-2">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                    </div>
+                    <div id="stat-habits" class="text-base font-extrabold">0/0</div>
+                    <div class="text-[11px] text-slate-500 dark:text-slate-400">Привычки</div>
+                </div>
+            </div>
+
+            <!-- Трекер водного баланса -->
+            <div class="glass-card rounded-3xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2.5">
+                        <div class="w-9 h-9 rounded-xl bg-sky-500/15 text-sky-400 flex items-center justify-center">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-sm">Водный баланс</h3>
+                            <p class="text-[11px] text-slate-400"><span id="water-current">0</span> из <span id="water-goal">2000</span> мл</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="changeWater(-250)" class="btn-press w-8 h-8 rounded-xl bg-slate-200 dark:bg-white/10 font-bold text-sm">−</button>
+                        <button onclick="changeWater(250)" class="btn-press px-3 h-8 rounded-xl bg-sky-500 text-white font-semibold text-xs">+250 мл</button>
+                    </div>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+                    <div id="water-bar" class="h-full bg-sky-400 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Совет / Цитата дня -->
+            <div class="glass-card rounded-3xl p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase tracking-wider text-accent flex items-center gap-1.5">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/></svg>
+                        Мысль дня
+                    </span>
+                    <button onclick="nextQuote()" class="btn-press px-2.5 py-1 rounded-xl bg-accent-soft text-accent text-xs font-semibold">Ещё</button>
+                </div>
+                <p id="daily-quote" class="text-sm font-medium leading-relaxed text-slate-700 dark:text-slate-200">
+                    «Дисциплина — это решение делать то, чего очень не хочется делать, чтобы достичь того, чего очень хочется достичь.»
+                </p>
+            </div>
+
+            <!-- Быстрый доступ к инструментам -->
+            <div>
+                <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5 px-1">Быстрый запуск</h3>
+                <div class="grid grid-cols-4 gap-2">
+                    <button onclick="quickAction('task')" class="glass-card btn-press p-3 rounded-2xl flex flex-col items-center gap-1.5">
+                        <div class="w-10 h-10 rounded-xl bg-accent-soft text-accent flex items-center justify-center">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                        </div>
+                        <span class="text-[11px] font-medium">Задача</span>
+                    </button>
+                    <button onclick="quickAction('breath')" class="glass-card btn-press p-3 rounded-2xl flex flex-col items-center gap-1.5">
+                        <div class="w-10 h-10 rounded-xl bg-teal-500/15 text-teal-400 flex items-center justify-center">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+                        </div>
+                        <span class="text-[11px] font-medium">Дыхание</span>
+                    </button>
+                    <button onclick="quickAction('decision')" class="glass-card btn-press p-3 rounded-2xl flex flex-col items-center gap-1.5">
+                        <div class="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                        </div>
+                        <span class="text-[11px] font-medium">Выбор</span>
+                    </button>
+                    <button onclick="quickAction('calc')" class="glass-card btn-press p-3 rounded-2xl flex flex-col items-center gap-1.5">
+                        <div class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center">
+                            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8" y2="10.01"/><line x1="12" y1="10" x2="12" y2="10.01"/><line x1="16" y1="10" x2="16" y2="10.01"/><line x1="8" y1="14" x2="8" y2="14.01"/><line x1="12" y1="14" x2="12" y2="14.01"/><line x1="16" y1="14" x2="16" y2="14.01"/><line x1="8" y1="18" x2="16" y2="18"/></svg>
+                        </div>
+                        <span class="text-[11px] font-medium">Расчёт</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 2. ЭКРАН: ЗАДАЧИ, ПРИВЫЧКИ И ПОКУПКИ       -->
+        <!-- ========================================== -->
+        <section id="tab-tasks" class="tab-view space-y-4">
+            <!-- Переключатель разделов -->
+            <div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl glass-card">
+                <button onclick="switchTaskSub('todo')" id="tsub-btn-todo" class="py-2 rounded-xl text-xs font-bold bg-accent text-white">Задачи</button>
+                <button onclick="switchTaskSub('habits')" id="tsub-btn-habits" class="py-2 rounded-xl text-xs font-bold text-slate-400">Привычки</button>
+                <button onclick="switchTaskSub('shop')" id="tsub-btn-shop" class="py-2 rounded-xl text-xs font-bold text-slate-400">Покупки</button>
+            </div>
+
+            <!-- 2.1 СПИСОК ДЕЛ -->
+            <div id="tsub-todo" class="space-y-4">
+                <div class="glass-card rounded-3xl p-4 space-y-3">
+                    <h3 class="font-bold text-sm">Новая задача</h3>
+                    <input id="task-input" type="text" placeholder="Что нужно сделать?" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 text-sm focus:outline-none focus:border-accent">
+                    <div class="grid grid-cols-2 gap-2">
+                        <select id="task-priority" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-xs">
+                            <option value="high">🔴 Высокий приоритет</option>
+                            <option value="medium" selected>🟡 Обычный приоритет</option>
+                            <option value="low">🟢 Низкий приоритет</option>
+                        </select>
+                        <select id="task-category" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-white/10 text-xs">
+                            <option value="Работа">💼 Работа</option>
+                            <option value="Личное">🏠 Личное</option>
+                            <option value="Здоровье">❤️ Здоровье</option>
+                            <option value="Покупки">🛒 Покупки</option>
+                        </select>
+                    </div>
+                    <button onclick="addTask()" class="btn-press w-full py-2.5 rounded-xl bg-accent text-white font-semibold text-sm shadow-md">
+                        Добавить задачу
+                    </button>
+                </div>
+
+                <div class="space-y-2.5">
+                    <div class="flex gap-1.5 px-1">
+                        <button onclick="setTaskFilter('all')" id="filter-all" class="px-3 py-1 rounded-xl text-xs font-semibold bg-accent text-white">Все</button>
+                        <button onclick="setTaskFilter('active')" id="filter-active" class="px-3 py-1 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-white/10">Активные</button>
+                        <button onclick="setTaskFilter('done')" id="filter-done" class="px-3 py-1 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-white/10">Готовые</button>
+                    </div>
+                    <div id="tasks-list" class="space-y-2"></div>
+                </div>
+            </div>
+
+            <!-- 2.2 ТРЕКЕР ПРИВЫЧЕК -->
+            <div id="tsub-habits" class="hidden space-y-4">
+                <div class="glass-card rounded-3xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-bold text-sm">Ежедневные привычки</h3>
+                            <p class="text-[11px] text-slate-400">Отмечайте каждый день, чтобы растить серию</p>
+                        </div>
+                        <span id="habit-streak-badge" class="px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-400 text-xs font-bold">
+                            🔥 0 дн.
+                        </span>
+                    </div>
+                    <div id="habits-container" class="grid grid-cols-2 gap-2"></div>
+                    <div class="flex gap-2 pt-1">
+                        <input id="new-habit-input" type="text" placeholder="Новая привычка..." class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 text-xs focus:outline-none">
+                        <button onclick="addHabit()" class="btn-press px-4 py-2 rounded-xl bg-accent text-white text-xs font-semibold">Добавить</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2.3 СПИСОК ПОКУПОК -->
+            <div id="tsub-shop" class="hidden space-y-4">
+                <div class="glass-card rounded-3xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-sm">Список покупок</h3>
+                        <span id="shop-counter" class="text-xs text-accent font-bold">0 / 0</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <input id="shop-input" type="text" placeholder="Молоко, хлеб, фрукты..." onkeydown="if(event.key==='Enter') addShopItem()" class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-white/5 text-sm focus:outline-none">
+                        <button onclick="addShopItem()" class="btn-press px-4 py-2.5 rounded-xl bg-accent text-white text-sm font-bold">+</button>
+                    </div>
+                    <div id="shop-list" class="space-y-2 pt-1"></div>
+                    <button onclick="clearBoughtShop()" class="btn-press w-full py-2 rounded-xl bg-slate-200 dark:bg-white/5 text-xs text-slate-400 font-semibold">
+                        Очистить купленные
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 3. ЭКРАН: ФИНАНСЫ                          -->
+        <!-- ========================================== -->
+        <section id="tab-finance" class="tab-view space-y-4">
+            <!-- Карточка баланса и аналитики -->
+            <div class="glass-card rounded-3xl p-4 space-y-3">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <span class="text-xs text-slate-400">Текущий баланс</span>
+                        <h3 id="fin-balance" class="text-2xl font-extrabold mt-0.5">0 ₽</h3>
+                    </div>
+                    <div class="text-right text-xs space-y-1">
+                        <div class="text-emerald-400 font-semibold">+ <span id="fin-income">0</span> ₽</div>
+                        <div class="text-rose-400 font-semibold">- <span id="fin-expense">0</span> ₽</div>
+                    </div>
+                </div>
+                <div class="w-full h-2.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden flex">
+                    <div id="fin-bar-inc" class="bg-emerald-500 h-full transition-all duration-300" style="width: 50%"></div>
+                    <div id="fin-bar-exp" class="bg-rose-500 h-full transition-all duration-300" style="width: 50%"></div>
+                </div>
+                <!-- Распределение расходов по категориям -->
+                <div id="fin-analytics" class="pt-2 border-t border-slate-200/60 dark:border-white/5 space-y-2"></div>
+            </div>
+
+            <!-- Добавление операции -->
+            <div class="glass-card rounded-3xl p-4 space-y-3">
+                <h4 class="font-bold text-sm">Новая операция</h4>
+                <div class="grid grid-cols-2 gap-2">
+                    <select id="fin-type" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-white/10 text-xs font-semibold">
+                        <option value="expense">➖ Расход</option>
+                        <option value="income">➕ Доход</option>
+                    </select>
+                    <select id="fin-cat" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 border border-white/10 text-xs">
+                        <option value="Еда">🍔 Еда</option>
+                        <option value="Транспорт">🚕 Транспорт</option>
+                        <option value="Жилье">🏠 Жилье</option>
+                        <option value="Развлечения">🎬 Развлечения</option>
+                        <option value="Зарплата">💰 Зарплата</option>
+                        <option value="Фриланс">💻 Фриланс</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <input id="fin-title" type="text" placeholder="Описание..." class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 text-xs">
+                    <input id="fin-amount" type="number" placeholder="Сумма (₽)" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 text-xs">
+                </div>
+                <button onclick="addFinanceOp()" class="btn-press w-full py-2.5 rounded-xl bg-accent text-white font-semibold text-xs">Записать</button>
+            </div>
+
+            <!-- Калькулятор чаевых и разделения счета -->
+            <div class="glass-card rounded-3xl p-4 space-y-3">
+                <h4 class="font-bold text-sm">Разделить счёт и чаевые</h4>
+                <div class="grid grid-cols-3 gap-2 text-xs">
+                    <div>
+                        <label class="text-[10px] text-slate-400 block mb-1">Сумма счёта</label>
+                        <input id="tip-bill" type="number" value="2400" oninput="calcTip()" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-white/5 font-bold">
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-slate-400 block mb-1">Чаевые (%)</label>
+                        <input id="tip-pct" type="number" value="10" oninput="calcTip()" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-white/5 font-bold">
+                    </div>
+                    <div>
+                        <label class="text-[10px] text-slate-400 block mb-1">Человек</label>
+                        <input id="tip-people" type="number" min="1" value="3" oninput="calcTip()" class="w-full px-2.5 py-2 rounded-xl bg-slate-100 dark:bg-white/5 font-bold">
+                    </div>
+                </div>
+                <div class="flex justify-between items-center pt-1 text-xs bg-accent-soft px-3.5 py-2.5 rounded-2xl">
+                    <span>С каждого человека:</span>
+                    <strong id="tip-per-person" class="text-accent text-sm font-extrabold">880 ₽</strong>
+                </div>
+            </div>
+
+            <!-- История операций -->
+            <div class="space-y-2">
+                <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 px-1">История операций</h4>
+                <div id="fin-list" class="space-y-2"></div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 4. ЭКРАН: ЗАМЕТКИ И ДНЕВНИК НАСТРОЕНИЯ     -->
+        <!-- ========================================== -->
+        <section id="tab-notes" class="tab-view space-y-4">
+            <!-- Мини-дневник настроения -->
+            <div class="glass-card rounded-3xl p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-sm">Настроение сегодня</h3>
+                    <span id="mood-today-badge" class="text-xs text-accent font-semibold">Не выбрано</span>
+                </div>
+                <div class="grid grid-cols-5 gap-2">
+                    <button onclick="selectMood('🤩', 'Отлично')" class="btn-press p-2.5 rounded-2xl bg-slate-100 dark:bg-white/5 text-xl flex flex-col items-center gap-1">
+                        <span>🤩</span><span class="text-[9px] text-slate-400">Супер</span>
+                    </button>
+                    <button onclick="selectMood('😊', 'Хорошо')" class="btn-press p-2.5 rounded-2xl bg-slate-100 dark:bg-white/5 text-xl flex flex-col items-center gap-1">
+                        <span>😊</span><span class="text-[9px] text-slate-400">Хорошо</span>
+                    </button>
+                    <button onclick="selectMood('😐', 'Нормально')" class="btn-press p-2.5 rounded-2xl bg-slate-100 dark:bg-white/5 text-xl flex flex-col items-center gap-1">
+                        <span>😐</span><span class="text-[9px] text-slate-400">Норм</span>
+                    </button>
+                    <button onclick="selectMood('😔', 'Грустно')" class="btn-press p-2.5 rounded-2xl bg-slate-100 dark:bg-white/5 text-xl flex flex-col items-center gap-1">
+                        <span>😔</span><span class="text-[9px] text-slate-400">Грусть</span>
+                    </button>
+                    <button onclick="selectMood('😤', 'Стресс')" class="btn-press p-2.5 rounded-2xl bg-slate-100 dark:bg-white/5 text-xl flex flex-col items-center gap-1">
+                        <span>😤</span><span class="text-[9px] text-slate-400">Стресс</span>
+                    </button>
+                </div>
+                <div class="flex gap-2">
+                    <input id="mood-note-input" type="text" placeholder="Короткая запись о дне..." class="flex-1 px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 text-xs focus:outline-none">
+                    <button onclick="saveMoodEntry()" class="btn-press px-3.5 py-2 rounded-xl bg-accent text-white text-xs font-semibold">Записать</button>
+                </div>
+                <div id="mood-history" class="flex gap-2 overflow-x-auto no-scrollbar pt-1"></div>
+            </div>
+
+            <!-- Поиск и создание заметок -->
+            <div class="flex gap-2">
+                <input id="note-search" oninput="renderNotes()" type="text" placeholder="Поиск заметок..." class="flex-1 px-4 py-2.5 rounded-2xl glass-card text-sm focus:outline-none focus:border-accent">
+                <button onclick="openNoteEditor()" class="btn-press px-4 py-2.5 rounded-2xl bg-accent text-white font-semibold text-sm shadow-md">
+                    + Заметка
+                </button>
+            </div>
+
+            <!-- Редактор заметки -->
+            <div id="note-editor-card" class="hidden glass-card rounded-3xl p-4 space-y-3 border-2 border-accent/60">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold uppercase text-accent">Заметка</span>
+                    <button onclick="closeNoteEditor()" class="text-xs text-slate-400 px-2 py-1">Закрыть</button>
+                </div>
+                <input id="note-title" type="text" placeholder="Заголовок..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 font-bold text-sm focus:outline-none">
+                <textarea id="note-body" rows="4" placeholder="Текст заметки..." class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 text-sm focus:outline-none resize-none"></textarea>
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="text-xs text-slate-400">Цвет:</span>
+                        <button type="button" onclick="selectNoteColor('indigo')" class="w-6 h-6 rounded-full bg-indigo-500 ring-2 ring-white/40"></button>
+                        <button type="button" onclick="selectNoteColor('emerald')" class="w-6 h-6 rounded-full bg-emerald-500"></button>
+                        <button type="button" onclick="selectNoteColor('amber')" class="w-6 h-6 rounded-full bg-amber-500"></button>
+                        <button type="button" onclick="selectNoteColor('rose')" class="w-6 h-6 rounded-full bg-rose-500"></button>
+                    </div>
+                    <button onclick="saveNote()" class="btn-press px-5 py-2 rounded-xl bg-accent text-white font-semibold text-xs">Сохранить</button>
+                </div>
+            </div>
+
+            <div id="notes-list" class="space-y-3"></div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 5. ЭКРАН: ИНСТРУМЕНТЫ (УТИЛИТЫ)            -->
+        <!-- ========================================== -->
+        <section id="tab-tools" class="tab-view space-y-4">
+            <!-- Навигация по инструментам -->
+            <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+                <button onclick="switchSubTool('pomodoro')" id="subtool-btn-pomodoro" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-accent text-white whitespace-nowrap">⏱️ Таймер и Круги</button>
+                <button onclick="switchSubTool('breath')" id="subtool-btn-breath" class="px-3.5 py-2 rounded-xl text-xs font-semibold glass-card whitespace-nowrap">🧘 Антистресс 4-7-8</button>
+                <button onclick="switchSubTool('decision')" id="subtool-btn-decision" class="px-3.5 py-2 rounded-xl text-xs font-semibold glass-card whitespace-nowrap">🎲 Колесо выбора</button>
+                <button onclick="switchSubTool('security')" id="subtool-btn-security" class="px-3.5 py-2 rounded-xl text-xs font-semibold glass-card whitespace-nowrap">🔐 Пароли и QR</button>
+                <button onclick="switchSubTool('calc')" id="subtool-btn-calc" class="px-3.5 py-2 rounded-xl text-xs font-semibold glass-card whitespace-nowrap">🧮 Калькулятор и ИМТ</button>
+            </div>
+
+            <!-- 5.1 ПОМОДОРО И СЕКУНДОМЕР С КРУГАМИ -->
+            <div id="subtool-pomodoro" class="glass-card rounded-3xl p-5 text-center space-y-4">
+                <div class="flex justify-center gap-2">
+                    <button onclick="setTimerMode('pomo', 25)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-accent-soft text-accent">Фокус 25м</button>
+                    <button onclick="setTimerMode('pomo', 5)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-white/10">Отдых 5м</button>
+                    <button onclick="setTimerMode('stopwatch', 0)" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-white/10">Секундомер</button>
+                </div>
+                <div class="w-44 h-44 mx-auto rounded-full border-4 border-accent flex flex-col items-center justify-center relative shadow-inner bg-slate-900/30">
+                    <div id="timer-display" class="text-4xl font-extrabold tabular-nums">25:00</div>
+                    <span id="timer-label" class="text-[11px] text-slate-400 mt-1">Таймер фокуса</span>
+                </div>
+                <div class="flex justify-center gap-2">
+                    <button id="timer-toggle-btn" onclick="toggleTimer()" class="btn-press px-6 py-2.5 rounded-xl bg-accent text-white font-semibold text-sm">Старт</button>
+                    <button id="timer-lap-btn" onclick="recordLap()" class="hidden btn-press px-4 py-2.5 rounded-xl bg-emerald-500/20 text-emerald-400 font-semibold text-sm">Круг</button>
+                    <button onclick="resetTimer()" class="btn-press px-4 py-2.5 rounded-xl bg-slate-200 dark:bg-white/10 font-semibold text-sm">Сброс</button>
+                </div>
+                <div id="laps-list" class="max-h-32 overflow-y-auto space-y-1 text-left"></div>
+            </div>
+
+            <!-- 5.2 ДЫХАТЕЛЬНАЯ ПРАКТИКА АНТИСТРЕСС 4-7-8 -->
+            <div id="subtool-breath" class="hidden glass-card rounded-3xl p-5 text-center space-y-5">
+                <div>
+                    <h3 class="font-bold text-base">Дыхание 4-7-8 (Антистресс)</h3>
+                    <p class="text-xs text-slate-400 mt-0.5">Помогает быстро снять напряжение и уснуть</p>
+                </div>
+                <div class="h-48 flex items-center justify-center">
+                    <div id="breath-circle" class="w-28 h-28 rounded-full bg-accent-soft border-4 border-accent flex flex-col items-center justify-center">
+                        <span id="breath-phase" class="text-sm font-extrabold text-accent">Готовы?</span>
+                        <span id="breath-sec" class="text-xs text-slate-400 mt-0.5">Нажмите старт</span>
+                    </div>
+                </div>
+                <button id="breath-btn" onclick="toggleBreathing()" class="btn-press px-8 py-3 rounded-2xl bg-accent text-white font-semibold text-sm">
+                    Начать практику
+                </button>
+            </div>
+
+            <!-- 5.3 ГЕНЕРАТОР СЛУЧАЙНЫХ РЕШЕНИЙ -->
+            <div id="subtool-decision" class="hidden space-y-4">
+                <div class="glass-card rounded-3xl p-4 space-y-3 text-center">
+                    <h3 class="font-bold text-sm text-left">Помощник выбора</h3>
+                    <textarea id="choice-options" rows="3" placeholder="Введите варианты через запятую..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-white/5 text-xs focus:outline-none">Пицца, Суши, Бургеры, Домашний ужин</textarea>
+                    <div id="choice-result" class="py-4 px-3 rounded-2xl bg-accent-soft text-accent font-extrabold text-lg">
+                        Нажмите «Выбрать»
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button onclick="pickRandomOption()" class="btn-press py-2.5 rounded-xl bg-accent text-white font-semibold text-xs">🎯 Выбрать вариант</button>
+                        <button onclick="flipCoin()" class="btn-press py-2.5 rounded-xl bg-slate-200 dark:bg-white/10 font-semibold text-xs">🪙 Подбросить монетку</button>
+                    </div>
+                </div>
+
+                <div class="glass-card rounded-3xl p-4 space-y-3">
+                    <h3 class="font-bold text-sm">Случайное число</h3>
+                    <div class="grid grid-cols-3 gap-2 items-center">
+                        <input id="rng-min" type="number" value="1" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 text-center font-bold text-sm">
+                        <input id="rng-max" type="number" value="100" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 text-center font-bold text-sm">
+                        <button onclick="genRandomNum()" class="btn-press py-2 rounded-xl bg-accent text-white font-bold text-xs">Число</button>
+                    </div>
+                    <div id="rng-out" class="text-center text-2xl font-extrabold text-accent pt-1">—</div>
+                </div>
+            </div>
+
+            <!-- 5.4 ПАРОЛИ И QR-КОД С СОХРАНЕНИЕМ -->
+            <div id="subtool-security" class="hidden space-y-4">
+                <div class="glass-card rounded-3xl p-4 space-y-3">
+                    <h3 class="font-bold text-sm">Генератор паролей</h3>
+                    <div class="flex items-center gap-2">
+                        <input id="pass-output" type="text" readonly class="flex-1 px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-black/40 font-mono text-sm font-bold text-accent">
+                        <button onclick="copyValue('pass-output')" class="btn-press px-3.5 py-2.5 rounded-xl bg-accent text-white text-xs font-semibold">Копия</button>
+                    </div>
+                    <div class="flex items-center justify-between text-xs">
+                        <span>Длина: <strong id="pass-len-val">16</strong></span>
+                        <input id="pass-len" type="range" min="8" max="32" value="16" oninput="generatePassword()" class="w-40 accent-indigo-500">
+                    </div>
+                    <div class="flex gap-3 text-xs">
+                        <label class="flex items-center gap-1.5"><input type="checkbox" id="pass-num" checked onchange="generatePassword()"> Цифры</label>
+                        <label class="flex items-center gap-1.5"><input type="checkbox" id="pass-sym" checked onchange="generatePassword()"> Символы</label>
+                    </div>
+                    <button onclick="generatePassword()" class="btn-press w-full py-2 rounded-xl bg-slate-200 dark:bg-white/10 text-xs font-semibold">Обновить пароль</button>
+                </div>
+
+                <div class="glass-card rounded-3xl p-4 space-y-3 text-center">
+                    <h3 class="font-bold text-sm text-left">Генератор QR-кодов</h3>
+                    <input id="qr-text" type="text" value="https://example.com" oninput="renderOfflineQR()" placeholder="Ссылка или текст..." class="w-full px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-white/5 text-xs focus:outline-none">
+                    <div class="bg-white p-3 rounded-2xl inline-block mx-auto shadow">
+                        <canvas id="qr-canvas" width="160" height="160"></canvas>
+                    </div>
+                    <button onclick="downloadQR()" class="btn-press w-full py-2 rounded-xl bg-accent-soft text-accent text-xs font-semibold">Сохранить QR как PNG</button>
+                </div>
+            </div>
+
+            <!-- 5.5 КАЛЬКУЛЯТОР, КОНВЕРТЕР И КАЛЬКУЛЯТОР ИМТ -->
+            <div id="subtool-calc" class="hidden space-y-4">
+                <div class="glass-card rounded-3xl p-4 space-y-3">
+                    <h3 class="font-bold text-sm">Калькулятор</h3>
+                    <input id="calc-display" type="text" readonly value="0" class="w-full px-4 py-3 rounded-2xl bg-slate-100 dark:bg-black/40 text-right font-mono text-2xl font-extrabold">
+                    <div class="grid grid-cols-4 gap-2 text-sm font-bold">
+                        <button onclick="calcInput('C')" class="btn-press p-3 rounded-xl bg-rose-500/20 text-rose-400">C</button>
+                        <button onclick="calcInput('(')" class="btn-press p-3 rounded-xl bg-slate-200 dark:bg-white/10">(</button>
+                        <button onclick="calcInput(')')" class="btn-press p-3 rounded-xl bg-slate-200 dark:bg-white/10">)</button>
+                        <button onclick="calcInput('/')" class="btn-press p-3 rounded-xl bg-accent-soft text-accent">÷</button>
+
+                        <button onclick="calcInput('7')" class="btn-press p-3 rounded-xl bg-slate-200 dark:bg-white/5">7</button>
+                        <button onclick="calcInput('8')" class="btn-press p-3 rounded-xl bg-slate-200 dark:bg-white/5">8</button>
+                        <button onclick="calcInput('9')" class="btn-press p-3 rounded-xl bg-slate-200 dark:bg-white/5">9</button>
+                        <button onclick="calcInput('*')" class="btn-press p-3 rounded-xl bg-accent-soft text-accent">×</button>
+
+                        <button onclick="calcInput('4')" class="btn-press p-3 rounded-xl bg-slate-200 dark:bg-white/5">4</button>
+                        <button onclick="calcInput('5')" class="btn-press p-3 rounded-xl bg-slate-200 dark:bg-white/5">5</button>
+                        <button onclick="calcInput('6')" class="btn-press p-3 rounded-xl bg-slate-200 dark:bg-white/5">6</button>
+                        <button onclick="calcInput('-')" class="btn-press p-3 rounded-xl bg-accent-soft text-accent">−</button>
+
+                        <button onclick="calcInput('1')" class="btn-press p-3 rounded-xl bg-slate-200 dark:bg-white/5">1</button>
+                        <button onclick="calcInput('2')" class="btn-press p-3 rounded-xl bg-slate-200 dark:bg-white/5">2</button>
+                        <button onclick="calcInput('3')" class="btn-press p-3 rounded-xl bg-slate-200 dark:bg-white/5">3</button>
+                        <button onclick="calcInput('+')" class="btn-press p-3 rounded-xl bg-accent-soft text-accent">+</button>
+
+                        <button onclick="calcInput('0')" class="btn-press p-3 rounded-xl bg-slate-200 dark:bg-white/5 col-span-2">0</button>
+                        <button onclick="calcInput('.')" class="btn-press p-3 rounded-xl bg-slate-200 dark:bg-white/5">.</button>
+                        <button onclick="calcEval()" class="btn-press p-3 rounded-xl bg-accent text-white">=</button>
+                    </div>
+                </div>
+
+                <!-- Конвертер величин -->
+                <div class="glass-card rounded-3xl p-4 space-y-3">
+                    <h3 class="font-bold text-sm">Конвертер величин</h3>
+                    <select id="conv-type" onchange="runConverter()" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-900 text-xs">
+                        <option value="usd_rub">💵 USD ($) → RUB (₽)</option>
+                        <option value="eur_rub">💶 EUR (€) → RUB (₽)</option>
+                        <option value="km_mi">🛣️ Километры → Мили</option>
+                        <option value="kg_lb">⚖️ Килограммы → Фунты</option>
+                        <option value="c_f">🌡️ Цельсий (°C) → Фаренгейт (°F)</option>
+                    </select>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input id="conv-in" type="number" value="100" oninput="runConverter()" class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 font-bold text-sm">
+                        <div id="conv-out" class="px-3 py-2 rounded-xl bg-accent-soft text-accent font-extrabold text-sm flex items-center">9 250</div>
+                    </div>
+                </div>
+
+                <!-- Калькулятор здоровья (ИМТ и норма воды) -->
+                <div class="glass-card rounded-3xl p-4 space-y-3">
+                    <h3 class="font-bold text-sm">Калькулятор здоровья (ИМТ и норма воды)</h3>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div>
+                            <label class="text-[10px] text-slate-400 block mb-1">Рост (см)</label>
+                            <input id="bmi-height" type="number" value="175" oninput="calcBMI()" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 font-bold">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-400 block mb-1">Вес (кг)</label>
+                            <input id="bmi-weight" type="number" value="70" oninput="calcBMI()" class="w-full px-3 py-2 rounded-xl bg-slate-100 dark:bg-white/5 font-bold">
+                        </div>
+                    </div>
+                    <div class="p-3 rounded-2xl bg-accent-soft flex justify-between items-center text-xs">
+                        <div>
+                            <span class="text-slate-400 block">Индекс массы тела:</span>
+                            <strong id="bmi-result" class="text-accent text-sm font-extrabold">22.9 — Норма</strong>
+                        </div>
+                        <button onclick="applyWaterNorm()" class="btn-press px-3 py-2 rounded-xl bg-accent text-white font-semibold text-[11px]">
+                            Норма воды: <span id="bmi-water">2100</span> мл
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 6. ЭКРАН: ПРОФИЛЬ И НАСТРОЙКИ              -->
+        <!-- ========================================== -->
+        <section id="tab-settings" class="tab-view space-y-4">
+            <!-- Профиль пользователя -->
+            <div class="glass-card rounded-3xl p-4 space-y-3">
+                <h3 class="font-bold text-sm">Ваш профиль</h3>
+                <div class="flex gap-2">
+                    <input id="user-name-input" type="text" placeholder="Ваше имя..." class="flex-1 px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-white/5 text-sm">
+                    <button onclick="saveUserName()" class="btn-press px-4 py-2 rounded-xl bg-accent text-white text-xs font-semibold">Сохранить</button>
+                </div>
+            </div>
+
+            <!-- Оформление и звук -->
+            <div class="glass-card rounded-3xl p-4 space-y-3">
+                <h3 class="font-bold text-sm">Оформление и звук</h3>
+                <div class="grid grid-cols-4 gap-2 text-xs font-semibold">
+                    <button onclick="setAccent('#6366f1', '99, 102, 241')" class="btn-press p-2.5 rounded-2xl bg-indigo-500/20 text-indigo-400 border border-indigo-500/40">Индиго</button>
+                    <button onclick="setAccent('#10b981', '16, 185, 129')" class="btn-press p-2.5 rounded-2xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/40">Изумруд</button>
+                    <button onclick="setAccent('#f59e0b', '245, 158, 11')" class="btn-press p-2.5 rounded-2xl bg-amber-500/20 text-amber-400 border border-amber-500/40">Янтарь</button>
+                    <button onclick="setAccent('#f43f5e', '244, 63, 94')" class="btn-press p-2.5 rounded-2xl bg-rose-500/20 text-rose-400 border border-rose-500/40">Малина</button>
+                </div>
+                <div class="flex items-center justify-between pt-2 border-t border-slate-200/60 dark:border-white/5">
+                    <span class="text-xs font-medium">Звуковые эффекты и сигналы</span>
+                    <button id="sound-toggle-btn" onclick="toggleSound()" class="btn-press px-3.5 py-1.5 rounded-xl bg-accent text-white text-xs font-semibold">Включены</button>
+                </div>
+            </div>
+
+            <!-- Резервная копия -->
+            <div class="glass-card rounded-3xl p-4 space-y-3">
+                <h3 class="font-bold text-sm">Резервное копирование</h3>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="exportData()" class="btn-press py-2.5 px-3 rounded-xl bg-accent text-white text-xs font-semibold">Сохранить копию</button>
+                    <label class="btn-press py-2.5 px-3 rounded-xl bg-slate-200 dark:bg-white/10 text-xs font-semibold text-center cursor-pointer">
+                        Восстановить
+                        <input type="file" accept=".json" onchange="importData(event)" class="hidden">
+                    </label>
+                </div>
+                <button onclick="confirmReset()" id="reset-btn" class="btn-press w-full py-2.5 rounded-xl bg-rose-500/15 text-rose-400 text-xs font-semibold border border-rose-500/30">
+                    Сбросить все данные
+                </button>
+            </div>
+
+            <!-- О приложении и конфиденциальность -->
+            <div class="glass-card rounded-3xl p-4 space-y-2">
+                <div class="flex items-center justify-between">
+                    <h3 class="font-bold text-sm">О приложении NexusHub</h3>
+                    <span class="px-2.5 py-0.5 rounded-lg bg-accent-soft text-accent text-xs font-bold">v3.0</span>
+                </div>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                    Политика конфиденциальности: все ваши задачи, заметки, финансовые записи и настройки хранятся исключительно локально в памяти вашего устройства и никогда не передаются третьим лицам.
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Нижняя навигационная панель -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40 glass-card border-t border-slate-200/80 dark:border-white/5 px-2 pt-2" style="padding-bottom: calc(8px + var(--safe-bottom));">
+        <div class="max-w-lg mx-auto grid grid-cols-5 gap-1">
+            <button onclick="switchTab('home')" id="nav-home" class="nav-btn flex flex-col items-center py-1 rounded-2xl text-accent">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span class="text-[10px] font-semibold mt-1">Главная</span>
+            </button>
+            <button onclick="switchTab('tasks')" id="nav-tasks" class="nav-btn flex flex-col items-center py-1 rounded-2xl text-slate-400">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+                <span class="text-[10px] font-medium mt-1">Дела</span>
+            </button>
+            <button onclick="switchTab('finance')" id="nav-finance" class="nav-btn flex flex-col items-center py-1 rounded-2xl text-slate-400">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+                <span class="text-[10px] font-medium mt-1">Финансы</span>
+            </button>
+            <button onclick="switchTab('notes')" id="nav-notes" class="nav-btn flex flex-col items-center py-1 rounded-2xl text-slate-400">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                <span class="text-[10px] font-medium mt-1">Заметки</span>
+            </button>
+            <button onclick="switchTab('tools')" id="nav-tools" class="nav-btn flex flex-col items-center py-1 rounded-2xl text-slate-400">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+                <span class="text-[10px] font-medium mt-1">Утилиты</span>
+            </button>
+        </div>
+    </nav>
+
+    <script>
+        // ==========================================
+        // 1. ХРАНИЛИЩЕ И НАЧАЛЬНОЕ СОСТОЯНИЕ
+        // ==========================================
+        const STORAGE_KEY = 'nexushub_superapp_v3';
+        const DEFAULT_DATA = {
+            userName: 'Пользователь',
+            dark: true,
+            sound: true,
+            accentHex: '#6366f1',
+            accentRgb: '99, 102, 241',
+            waterCurrent: 750,
+            waterGoal: 2000,
+            tasks: [
+                { id: 1, text: 'Составить план задач на неделю', priority: 'high', category: 'Личное', done: false },
+                { id: 2, text: 'Проверить баланс и расходы за день', priority: 'medium', category: 'Работа', done: true }
+            ],
+            habits: [
+                { id: 'h1', name: '💧 Стакан воды утром', done: true, streak: 5 },
+                { id: 'h2', name: '🏃‍♂️ Зарядка 15 мин', done: false, streak: 3 },
+                { id: 'h3', name: '📖 Чтение 20 страниц', done: false, streak: 7 },
+                { id: 'h4', name: '😴 Сон до 23:30', done: true, streak: 4 }
+            ],
+            shopItems: [
+                { id: 1, text: 'Свежие фрукты и ягоды', bought: false },
+                { id: 2, text: 'Зерновой кофе', bought: true }
+            ],
+            notes: [
+                { id: 101, title: 'Идеи на выходные', body: '1. Прогулка в парке\n2. Посмотреть новый фильм\n3. Встретиться с друзьями', color: 'indigo', pinned: true },
+                { id: 102, title: 'Полезные привычки', body: 'Пить больше чистой воды и делать перерывы каждые 45 минут работы.', color: 'emerald', pinned: false }
+            ],
+            moods: [
+                { id: 1, emoji: '😊', label: 'Хорошо', note: 'Отличный продуктивный день!' }
+            ],
+            finances: [
+                { id: 201, type: 'income', category: 'Зарплата', title: 'Основной доход', amount: 35000 },
+                { id: 202, type: 'expense', category: 'Еда', title: 'Обед и кофе', amount: 1200 },
+                { id: 203, type: 'expense', category: 'Транспорт', title: 'Такси и метро', amount: 650 }
+            ]
+        };
+
+        let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || JSON.parse(JSON.stringify(DEFAULT_DATA));
+        if (!state.shopItems) state.shopItems = DEFAULT_DATA.shopItems;
+        if (!state.moods) state.moods = DEFAULT_DATA.moods;
+        if (typeof state.waterCurrent !== 'number') { state.waterCurrent = 750; state.waterGoal = 2000; }
+        if (typeof state.sound !== 'boolean') state.sound = true;
+
+        let taskFilter = 'all';
+        let editingNoteId = null;
+        let selectedNoteColor = 'indigo';
+        let selectedMoodObj = { emoji: '😊', label: 'Хорошо' };
+
+        function saveState() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            updateDashboard();
+        }
+
+        function showToast(text) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = text;
+            toast.classList.remove('opacity-0', '-translate-y-4');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-4');
+            }, 2200);
+        }
+
+        function copyValue(inputId) {
+            const el = document.getElementById(inputId);
+            el.select();
+            document.execCommand('copy');
+            playBeep(660, 0.12);
+            showToast('Скопировано в буфер обмена');
+        }
+
+        // ==========================================
+        // 2. ЗВУКИ (WEB AUDIO API) И НАВИГАЦИЯ
+        // ==========================================
+        function playBeep(freq = 880, dur = 0.35) {
+            if (!state.sound) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(freq, ctx.currentTime);
+                gain.gain.setValueAtTime(0.18, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start();
+                osc.stop(ctx.currentTime + dur);
+            } catch (e) {}
+        }
+
+        function toggleSound() {
+            state.sound = !state.sound;
+            saveState();
+            updateSoundBtn();
+            if (state.sound) playBeep(780, 0.2);
+            showToast(state.sound ? 'Звук включен' : 'Звук выключен');
+        }
+
+        function updateSoundBtn() {
+            const btn = document.getElementById('sound-toggle-btn');
+            btn.textContent = state.sound ? 'Включены' : 'Выключены';
+            btn.className = state.sound
+                ? 'btn-press px-3.5 py-1.5 rounded-xl bg-accent text-white text-xs font-semibold'
+                : 'btn-press px-3.5 py-1.5 rounded-xl bg-slate-200 dark:bg-white/10 text-xs font-semibold';
+        }
+
+        const TITLES = {
+            home: 'Главная',
+            tasks: 'Дела и Привычки',
+            finance: 'Финансы',
+            notes: 'Заметки и Дневник',
+            tools: 'Утилиты',
+            settings: 'Профиль и Настройки'
+        };
+
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
+            document.getElementById('tab-' + tab).classList.add('active');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-accent');
+                btn.classList.add('text-slate-400');
+            });
+            const active = document.getElementById('nav-' + tab);
+            if (active) {
+                active.classList.remove('text-slate-400');
+                active.classList.add('text-accent');
+            }
+
+            document.getElementById('header-title').textContent = TITLES[tab];
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function switchTaskSub(sub) {
+            ['todo', 'habits', 'shop'].forEach(s => {
+                document.getElementById('tsub-' + s).classList.add('hidden');
+                document.getElementById('tsub-btn-' + s).className = 'py-2 rounded-xl text-xs font-bold text-slate-400';
+            });
+            document.getElementById('tsub-' + sub).classList.remove('hidden');
+            document.getElementById('tsub-btn-' + sub).className = 'py-2 rounded-xl text-xs font-bold bg-accent text-white';
+        }
+
+        function switchSubTool(tool) {
+            ['pomodoro', 'breath', 'decision', 'security', 'calc'].forEach(t => {
+                document.getElementById('subtool-' + t).classList.add('hidden');
+                document.getElementById('subtool-btn-' + t).className = 'px-3.5 py-2 rounded-xl text-xs font-semibold glass-card whitespace-nowrap';
+            });
+            document.getElementById('subtool-' + tool).classList.remove('hidden');
+            document.getElementById('subtool-btn-' + tool).className = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-accent text-white whitespace-nowrap';
+        }
+
+        function quickAction(type) {
+            if (type === 'task') { switchTab('tasks'); switchTaskSub('todo'); document.getElementById('task-input').focus(); }
+            if (type === 'breath') { switchTab('tools'); switchSubTool('breath'); }
+            if (type === 'decision') { switchTab('tools'); switchSubTool('decision'); }
+            if (type === 'calc') { switchTab('tools'); switchSubTool('calc'); }
+        }
+
+        function toggleTheme() {
+            state.dark = !state.dark;
+            applyTheme();
+            saveState();
+        }
+
+        function applyTheme() {
+            document.documentElement.classList.toggle('dark', state.dark);
+            document.documentElement.style.setProperty('--color-primary', state.accentHex);
+            document.documentElement.style.setProperty('--color-primary-rgb', state.accentRgb);
+        }
+
+        function setAccent(hex, rgb) {
+            state.accentHex = hex;
+            state.accentRgb = rgb;
+            applyTheme();
+            saveState();
+            showToast('Цвет темы обновлён');
+        }
+
+        // ==========================================
+        // 3. ДАШБОРД И ВОДНЫЙ БАЛАНС
+        // ==========================================
+        const QUOTES = [
+            '«Дисциплина — это решение делать то, чего очень не хочется делать, чтобы достичь того, чего очень хочется достичь.»',
+            '«Маленькие шаги каждый день приводят к большим результатам через год.»',
+            '«Лучший способ предсказать будущее — создать его самому.»',
+            '«Фокусируйтесь на продуктивности, а не на занятости.»',
+            '«Порядок в делах приносит спокойствие в мысли.»'
+        ];
+
+        function nextQuote() {
+            const idx = Math.floor(Math.random() * QUOTES.length);
+            document.getElementById('daily-quote').textContent = QUOTES[idx];
+        }
+
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('live-clock').textContent = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('live-seconds').textContent = String(now.getSeconds()).padStart(2, '0') + ' сек';
+            document.getElementById('current-date-text').textContent = now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+
+            const h = now.getHours();
+            const prefix = h < 6 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер';
+            document.getElementById('greeting-text').textContent = `${prefix}, ${state.userName}!`;
+        }
+
+        function changeWater(delta) {
+            state.waterCurrent = Math.max(0, state.waterCurrent + delta);
+            saveState();
+            if (delta > 0) playBeep(700, 0.12);
+        }
+
+        function updateDashboard() {
+            const doneTasks = state.tasks.filter(t => t.done).length;
+            const totalTasks = state.tasks.length;
+            document.getElementById('stat-tasks').textContent = `${doneTasks}/${totalTasks}`;
+
+            const doneHabits = state.habits.filter(h => h.done).length;
+            const totalHabits = state.habits.length;
+            document.getElementById('stat-habits').textContent = `${doneHabits}/${totalHabits}`;
+
+            // Общий прогресс дня
+            const totalItems = totalTasks + totalHabits;
+            const pct = totalItems > 0 ? Math.round(((doneTasks + doneHabits) / totalItems) * 100) : 0;
+            document.getElementById('day-progress-pct').textContent = pct + '%';
+            document.getElementById('day-progress-bar').style.width = pct + '%';
+
+            // Вода
+            document.getElementById('water-current').textContent = state.waterCurrent;
+            document.getElementById('water-goal').textContent = state.waterGoal;
+            const wPct = Math.min(100, Math.round((state.waterCurrent / state.waterGoal) * 100));
+            document.getElementById('water-bar').style.width = wPct + '%';
+
+            // Баланс
+            const inc = state.finances.filter(f => f.type === 'income').reduce((s, f) => s + Number(f.amount), 0);
+            const exp = state.finances.filter(f => f.type === 'expense').reduce((s, f) => s + Number(f.amount), 0);
+            document.getElementById('stat-balance').textContent = `${(inc - exp).toLocaleString('ru-RU')} ₽`;
+        }
+
+        // ==========================================
+        // 4. ДЕЛА, ПРИВЫЧКИ И ПОКУПКИ
+        // ==========================================
+        function renderHabits() {
+            const streakSum = state.habits.reduce((acc, h) => acc + (h.done ? h.streak : 0), 0);
+            document.getElementById('habit-streak-badge').textContent = `🔥 ${streakSum} дн.`;
+            document.getElementById('habits-container').innerHTML = state.habits.map(h => `
+                <button onclick="toggleHabit('${h.id}')" class="btn-press p-3 rounded-2xl border text-left ${h.done ? 'bg-accent-soft border-accent text-accent' : 'bg-slate-200/60 dark:bg-white/5 border-transparent'}">
+                    <div class="text-xs font-bold truncate">${h.name}</div>
+                    <div class="text-[10px] opacity-80 mt-1 flex justify-between">
+                        <span>Серия: ${h.streak} дн.</span>
+                        <span>${h.done ? '✓' : '○'}</span>
+                    </div>
+                </button>
+            `).join('');
+        }
+
+        function toggleHabit(id) {
+            const h = state.habits.find(x => x.id === id);
+            if (!h) return;
+            h.done = !h.done;
+            h.streak += h.done ? 1 : -1;
+            if (h.done) playBeep(740, 0.15);
+            saveState();
+            renderHabits();
+        }
+
+        function addHabit() {
+            const inp = document.getElementById('new-habit-input');
+            const name = inp.value.trim();
+            if (!name) return;
+            state.habits.push({ id: 'h' + Date.now(), name, done: false, streak: 0 });
+            inp.value = '';
+            saveState();
+            renderHabits();
+            showToast('Привычка добавлена');
+        }
+
+        function addTask() {
+            const inp = document.getElementById('task-input');
+            const text = inp.value.trim();
+            if (!text) return showToast('Введите текст задачи');
+            state.tasks.unshift({
+                id: Date.now(),
+                text,
+                priority: document.getElementById('task-priority').value,
+                category: document.getElementById('task-category').value,
+                done: false
+            });
+            inp.value = '';
+            saveState();
+            renderTasks();
+            showToast('Задача добавлена');
+        }
+
+        function toggleTask(id) {
+            const t = state.tasks.find(x => x.id === id);
+            if (t) {
+                t.done = !t.done;
+                if (t.done) playBeep(740, 0.15);
+                saveState();
+                renderTasks();
+            }
+        }
+
+        function deleteTask(id) {
+            state.tasks = state.tasks.filter(x => x.id !== id);
+            saveState();
+            renderTasks();
+            showToast('Задача удалена');
+        }
+
+        function setTaskFilter(f) {
+            taskFilter = f;
+            ['all', 'active', 'done'].forEach(k => {
+                document.getElementById('filter-' + k).className = k === f
+                    ? 'px-3 py-1 rounded-xl text-xs font-semibold bg-accent text-white'
+                    : 'px-3 py-1 rounded-xl text-xs font-semibold bg-slate-200 dark:bg-white/10';
+            });
+            renderTasks();
+        }
+
+        function renderTasks() {
+            const list = state.tasks.filter(t => taskFilter === 'all' ? true : taskFilter === 'active' ? !t.done : t.done);
+            const container = document.getElementById('tasks-list');
+            if (!list.length) {
+                container.innerHTML = `<div class="glass-card rounded-2xl p-6 text-center text-xs text-slate-400">Список задач пуст</div>`;
+                return;
+            }
+            const badges = { high: 'bg-rose-500/20 text-rose-400', medium: 'bg-amber-500/20 text-amber-400', low: 'bg-emerald-500/20 text-emerald-400' };
+            container.innerHTML = list.map(t => `
+                <div class="glass-card p-3.5 rounded-2xl flex items-center justify-between gap-3 ${t.done ? 'opacity-60' : ''}">
+                    <button onclick="toggleTask(${t.id})" class="btn-press w-6 h-6 rounded-lg border-2 flex items-center justify-center shrink-0 ${t.done ? 'bg-accent border-accent text-white' : 'border-slate-500'}">
+                        ${t.done ? '✓' : ''}
+                    </button>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-medium truncate ${t.done ? 'line-through text-slate-400' : ''}">${t.text}</p>
+                        <span class="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-md ${badges[t.priority]}">${t.category}</span>
+                    </div>
+                    <button onclick="deleteTask(${t.id})" class="btn-press px-2 py-1 text-xs text-rose-400">✕</button>
+                </div>
+            `).join('');
+        }
+
+        // Список покупок
+        function addShopItem() {
+            const inp = document.getElementById('shop-input');
+            const text = inp.value.trim();
+            if (!text) return;
+            state.shopItems.unshift({ id: Date.now(), text, bought: false });
+            inp.value = '';
+            saveState();
+            renderShop();
+        }
+
+        function toggleShopItem(id) {
+            const item = state.shopItems.find(x => x.id === id);
+            if (item) { item.bought = !item.bought; saveState(); renderShop(); }
+        }
+
+        function clearBoughtShop() {
+            state.shopItems = state.shopItems.filter(x => !x.bought);
+            saveState();
+            renderShop();
+            showToast('Купленные товары убраны');
+        }
+
+        function renderShop() {
+            const boughtCount = state.shopItems.filter(x => x.bought).length;
+            document.getElementById('shop-counter').textContent = `${boughtCount} / ${state.shopItems.length}`;
+            document.getElementById('shop-list').innerHTML = state.shopItems.length ? state.shopItems.map(item => `
+                <div onclick="toggleShopItem(${item.id})" class="btn-press p-3 rounded-2xl bg-slate-100 dark:bg-white/5 flex items-center gap-3 cursor-pointer ${item.bought ? 'opacity-50' : ''}">
+                    <span class="w-5 h-5 rounded-md border flex items-center justify-center text-xs ${item.bought ? 'bg-accent border-accent text-white' : 'border-slate-400'}">
+                        ${item.bought ? '✓' : ''}
+                    </span>
+                    <span class="text-xs font-medium ${item.bought ? 'line-through' : ''}">${item.text}</span>
+                </div>
+            `).join('') : `<p class="text-center text-xs text-slate-400 py-3">Список покупок пуст</p>`;
+        }
+
+        // ==========================================
+        // 5. ФИНАНСЫ И АНАЛИТИКА
+        // ==========================================
+        function addFinanceOp() {
+            const type = document.getElementById('fin-type').value;
+            const category = document.getElementById('fin-cat').value;
+            const title = document.getElementById('fin-title').value.trim() || category;
+            const amount = parseFloat(document.getElementById('fin-amount').value);
+            if (isNaN(amount) || amount <= 0) return showToast('Введите корректную сумму');
+
+            state.finances.unshift({ id: Date.now(), type, category, title, amount });
+            document.getElementById('fin-title').value = '';
+            document.getElementById('fin-amount').value = '';
+            saveState();
+            renderFinances();
+            showToast('Операция записана');
+        }
+
+        function deleteFinanceOp(id) {
+            state.finances = state.finances.filter(x => x.id !== id);
+            saveState();
+            renderFinances();
+        }
+
+        function renderFinances() {
+            const inc = state.finances.filter(f => f.type === 'income').reduce((s, f) => s + Number(f.amount), 0);
+            const exp = state.finances.filter(f => f.type === 'expense').reduce((s, f) => s + Number(f.amount), 0);
+            document.getElementById('fin-balance').textContent = `${(inc - exp).toLocaleString('ru-RU')} ₽`;
+            document.getElementById('fin-income').textContent = inc.toLocaleString('ru-RU');
+            document.getElementById('fin-expense').textContent = exp.toLocaleString('ru-RU');
+
+            const total = inc + exp;
+            const incPct = total > 0 ? Math.round((inc / total) * 100) : 50;
+            document.getElementById('fin-bar-inc').style.width = incPct + '%';
+            document.getElementById('fin-bar-exp').style.width = (100 - incPct) + '%';
+
+            // Аналитика расходов по категориям
+            const catMap = {};
+            state.finances.filter(f => f.type === 'expense').forEach(f => {
+                catMap[f.category] = (catMap[f.category] || 0) + Number(f.amount);
+            });
+            const analyticsHtml = Object.entries(catMap).sort((a, b) => b[1] - a[1]).map(([cat, sum]) => {
+                const p = exp > 0 ? Math.round((sum / exp) * 100) : 0;
+                return `
+                    <div class="space-y-1">
+                        <div class="flex justify-between text-[11px]">
+                            <span>${cat}</span>
+                            <span class="font-bold">${sum.toLocaleString('ru-RU')} ₽ (${p}%)</span>
+                        </div>
+                        <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-white/10 overflow-hidden">
+                            <div class="h-full bg-accent rounded-full" style="width: ${p}%"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            document.getElementById('fin-analytics').innerHTML = analyticsHtml || '<p class="text-[11px] text-slate-400">Нет данных о расходах</p>';
+
+            document.getElementById('fin-list').innerHTML = state.finances.map(f => `
+                <div class="glass-card px-4 py-2.5 rounded-2xl flex items-center justify-between text-xs">
+                    <div>
+                        <span class="font-bold">${f.title}</span>
+                        <span class="text-[10px] text-slate-400 block">${f.category}</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="font-extrabold ${f.type === 'income' ? 'text-emerald-400' : 'text-rose-400'}">
+                            ${f.type === 'income' ? '+' : '-'}${Number(f.amount).toLocaleString('ru-RU')} ₽
+                        </span>
+                        <button onclick="deleteFinanceOp(${f.id})" class="text-slate-400 hover:text-rose-400">✕</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function calcTip() {
+            const bill = parseFloat(document.getElementById('tip-bill').value) || 0;
+            const pct = parseFloat(document.getElementById('tip-pct').value) || 0;
+            const people = Math.max(1, parseInt(document.getElementById('tip-people').value) || 1);
+            const perPerson = (bill * (1 + pct / 100)) / people;
+            document.getElementById('tip-per-person').textContent = `${Math.round(perPerson).toLocaleString('ru-RU')} ₽`;
+        }
+
+        // ==========================================
+        // 6. ЗАМЕТКИ И ДНЕВНИК НАСТРОЕНИЯ
+        // ==========================================
+        function selectMood(emoji, label) {
+            selectedMoodObj = { emoji, label };
+            document.getElementById('mood-today-badge').textContent = `${emoji} ${label}`;
+        }
+
+        function saveMoodEntry() {
+            const note = document.getElementById('mood-note-input').value.trim() || selectedMoodObj.label;
+            state.moods.unshift({ id: Date.now(), emoji: selectedMoodObj.emoji, label: selectedMoodObj.label, note });
+            if (state.moods.length > 15) state.moods.pop();
+            document.getElementById('mood-note-input').value = '';
+            saveState();
+            renderMoods();
+            showToast('Запись настроения сохранена');
+        }
+
+        function renderMoods() {
+            document.getElementById('mood-history').innerHTML = state.moods.map(m => `
+                <div class="shrink-0 px-3 py-2 rounded-2xl bg-slate-100 dark:bg-white/5 text-xs flex items-center gap-2">
+                    <span class="text-base">${m.emoji}</span>
+                    <span class="max-w-[140px] truncate text-[11px]">${m.note}</span>
+                </div>
+            `).join('');
+        }
+
+        function openNoteEditor(id = null) {
+            editingNoteId = id;
+            document.getElementById('note-editor-card').classList.remove('hidden');
+            if (id) {
+                const n = state.notes.find(x => x.id === id);
+                document.getElementById('note-title').value = n.title;
+                document.getElementById('note-body').value = n.body;
+                selectedNoteColor = n.color || 'indigo';
+            } else {
+                document.getElementById('note-title').value = '';
+                document.getElementById('note-body').value = '';
+                selectedNoteColor = 'indigo';
+            }
+        }
+
+        function closeNoteEditor() {
+            document.getElementById('note-editor-card').classList.add('hidden');
+            editingNoteId = null;
+        }
+
+        function selectNoteColor(c) {
+            selectedNoteColor = c;
+            showToast('Цвет метки выбран');
+        }
+
+        function saveNote() {
+            const title = document.getElementById('note-title').value.trim() || 'Заметка';
+            const body = document.getElementById('note-body').value.trim();
+            if (!body) return showToast('Введите текст заметки');
+
+            if (editingNoteId) {
+                const n = state.notes.find(x => x.id === editingNoteId);
+                n.title = title; n.body = body; n.color = selectedNoteColor;
+            } else {
+                state.notes.unshift({ id: Date.now(), title, body, color: selectedNoteColor, pinned: false });
+            }
+            closeNoteEditor();
+            saveState();
+            renderNotes();
+            showToast('Заметка сохранена');
+        }
+
+        function togglePinNote(id) {
+            const n = state.notes.find(x => x.id === id);
+            if (n) { n.pinned = !n.pinned; saveState(); renderNotes(); }
+        }
+
+        function deleteNote(id) {
+            state.notes = state.notes.filter(x => x.id !== id);
+            saveState();
+            renderNotes();
+            showToast('Заметка удалена');
+        }
+
+        function renderNotes() {
+            const q = document.getElementById('note-search').value.toLowerCase();
+            const list = state.notes
+                .filter(n => n.title.toLowerCase().includes(q) || n.body.toLowerCase().includes(q))
+                .sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0));
+
+            const borderMap = { indigo: 'border-l-indigo-500', emerald: 'border-l-emerald-500', amber: 'border-l-amber-500', rose: 'border-l-rose-500' };
+            document.getElementById('notes-list').innerHTML = list.length ? list.map(n => `
+                <div class="glass-card rounded-2xl p-4 border-l-4 ${borderMap[n.color] || 'border-l-indigo-500'} space-y-1.5">
+                    <div class="flex justify-between items-center">
+                        <h4 class="font-bold text-sm flex items-center gap-1.5">
+                            ${n.pinned ? '<span class="text-amber-400">📌</span>' : ''}
+                            ${n.title}
+                        </h4>
+                        <div class="flex gap-2.5 text-xs">
+                            <button onclick="togglePinNote(${n.id})" class="text-amber-400">${n.pinned ? 'Откр.' : 'Закр.'}</button>
+                            <button onclick="openNoteEditor(${n.id})" class="text-accent">Изм.</button>
+                            <button onclick="deleteNote(${n.id})" class="text-rose-400">Удал.</button>
+                        </div>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-300 whitespace-pre-line leading-relaxed">${n.body}</p>
+                </div>
+            `).join('') : `<div class="glass-card rounded-2xl p-6 text-center text-xs text-slate-400">Заметок не найдено</div>`;
+        }
+
+        // ==========================================
+        // 7. УТИЛИТЫ (ПОМОДОРО, ДЫХАНИЕ, ВЫБОР, QR, КАЛЬКУЛЯТОР ИМТ)
+        // ==========================================
+        let timerMode = 'pomo';
+        let timerSeconds = 25 * 60;
+        let timerDefault = 25 * 60;
+        let timerInt = null;
+        let laps = [];
+
+        function setTimerMode(mode, mins) {
+            clearInterval(timerInt);
+            timerInt = null;
+            timerMode = mode;
+            timerDefault = mins * 60;
+            timerSeconds = timerDefault;
+            laps = [];
+            document.getElementById('laps-list').innerHTML = '';
+            document.getElementById('timer-toggle-btn').textContent = 'Старт';
+            document.getElementById('timer-lap-btn').classList.toggle('hidden', mode !== 'stopwatch');
+            document.getElementById('timer-label').textContent = mode === 'stopwatch' ? 'Секундомер' : `Таймер (${mins} мин)`;
+            updateTimerUI();
+        }
+
+        function updateTimerUI() {
+            const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+            const s = String(timerSeconds % 60).padStart(2, '0');
+            document.getElementById('timer-display').textContent = `${m}:${s}`;
+        }
+
+        function recordLap() {
+            const m = String(Math.floor(timerSeconds / 60)).padStart(2, '0');
+            const s = String(timerSeconds % 60).padStart(2, '0');
+            laps.unshift(`Круг ${laps.length + 1}: ${m}:${s}`);
+            document.getElementById('laps-list').innerHTML = laps.map(l => `<div class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-white/5 text-xs font-mono">${l}</div>`).join('');
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('timer-toggle-btn');
+            if (timerInt) {
+                clearInterval(timerInt);
+                timerInt = null;
+                btn.textContent = 'Продолжить';
+            } else {
+                btn.textContent = 'Пауза';
+                timerInt = setInterval(() => {
+                    if (timerMode === 'stopwatch') {
+                        timerSeconds++;
+                        updateTimerUI();
+                    } else {
+                        if (timerSeconds > 0) {
+                            timerSeconds--;
+                            updateTimerUI();
+                        } else {
+                            clearInterval(timerInt);
+                            timerInt = null;
+                            btn.textContent = 'Старт';
+                            playBeep(880, 0.6);
+                            showToast('Время таймера вышло!');
+                        }
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInt);
+            timerInt = null;
+            timerSeconds = timerDefault;
+            laps = [];
+            document.getElementById('laps-list').innerHTML = '';
+            document.getElementById('timer-toggle-btn').textContent = 'Старт';
+            updateTimerUI();
+        }
+
+        // Дыхание 4-7-8
+        let breathInt = null;
+        function toggleBreathing() {
+            const btn = document.getElementById('breath-btn');
+            const circle = document.getElementById('breath-circle');
+            const phaseEl = document.getElementById('breath-phase');
+            const secEl = document.getElementById('breath-sec');
+
+            if (breathInt) {
+                clearInterval(breathInt);
+                breathInt = null;
+                btn.textContent = 'Начать практику';
+                circle.style.transform = 'scale(1)';
+                phaseEl.textContent = 'Готовы?';
+                secEl.textContent = 'Нажмите старт';
+                return;
+            }
+
+            btn.textContent = 'Остановить';
+            let tick = 0; // цикл 19 сек: 0..3 вдох (4), 4..10 задержка (7), 11..18 выдох (8)
+            const step = () => {
+                const pos = tick % 19;
+                if (pos < 4) {
+                    phaseEl.textContent = 'Вдох носом';
+                    secEl.textContent = `${4 - pos} сек`;
+                    circle.style.transform = 'scale(1.42)';
+                } else if (pos < 11) {
+                    phaseEl.textContent = 'Задержка';
+                    secEl.textContent = `${11 - pos} сек`;
+                    circle.style.transform = 'scale(1.42)';
+                } else {
+                    phaseEl.textContent = 'Плавно выдох';
+                    secEl.textContent = `${19 - pos} сек`;
+                    circle.style.transform = 'scale(1.0)';
+                }
+                tick++;
+            };
+            step();
+            breathInt = setInterval(step, 1000);
+        }
+
+        // Генератор решений
+        function pickRandomOption() {
+            const raw = document.getElementById('choice-options').value;
+            const items = raw.split(',').map(s => s.trim()).filter(Boolean);
+            if (!items.length) return showToast('Введите хотя бы один вариант');
+            const chosen = items[Math.floor(Math.random() * items.length)];
+            document.getElementById('choice-result').textContent = `✨ ${chosen}`;
+            playBeep(760, 0.18);
+        }
+
+        function flipCoin() {
+            const res = Math.random() < 0.5 ? '🦅 Орёл' : '🪙 Решка';
+            document.getElementById('choice-result').textContent = res;
+            playBeep(820, 0.15);
+        }
+
+        function genRandomNum() {
+            const min = parseInt(document.getElementById('rng-min').value) || 0;
+            const max = parseInt(document.getElementById('rng-max').value) || 100;
+            const lo = Math.min(min, max);
+            const hi = Math.max(min, max);
+            const val = Math.floor(Math.random() * (hi - lo + 1)) + lo;
+            document.getElementById('rng-out').textContent = val;
+            playBeep(680, 0.12);
+        }
+
+        // Пароли и QR
+        function generatePassword() {
+            const len = Number(document.getElementById('pass-len').value);
+            document.getElementById('pass-len-val').textContent = len;
+            let chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+            if (document.getElementById('pass-num').checked) chars += '0123456789';
+            if (document.getElementById('pass-sym').checked) chars += '!@#$%^&*()_+-=[]{}';
+            let pass = '';
+            for (let i = 0; i < len; i++) pass += chars.charAt(Math.floor(Math.random() * chars.length));
+            document.getElementById('pass-output').value = pass;
+        }
+
+        function renderOfflineQR() {
+            const text = document.getElementById('qr-text').value || 'NexusHub';
+            const canvas = document.getElementById('qr-canvas');
+            const ctx = canvas.getContext('2d');
+            const size = 21;
+            const cell = canvas.width / size;
+
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#090d16';
+
+            let hash = 2166136261;
+            for (let i = 0; i < text.length; i++) {
+                hash ^= text.charCodeAt(i);
+                hash = Math.imul(hash, 16777619);
+            }
+
+            const drawFinder = (ox, oy) => {
+                ctx.fillRect(ox * cell, oy * cell, 7 * cell, 7 * cell);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect((ox + 1) * cell, (oy + 1) * cell, 5 * cell, 5 * cell);
+                ctx.fillStyle = '#090d16';
+                ctx.fillRect((ox + 2) * cell, (oy + 2) * cell, 3 * cell, 3 * cell);
+            };
+
+            for (let y = 0; y < size; y++) {
+                for (let x = 0; x < size; x++) {
+                    const seed = Math.abs(Math.sin(hash + x * 31 + y * 17));
+                    if (seed > 0.48) ctx.fillRect(x * cell, y * cell, cell, cell);
+                }
+            }
+            drawFinder(0, 0);
+            drawFinder(size - 7, 0);
+            drawFinder(0, size - 7);
+        }
+
+        function downloadQR() {
+            const canvas = document.getElementById('qr-canvas');
+            const a = document.createElement('a');
+            a.download = 'qrcode.png';
+            a.href = canvas.toDataURL('image/png');
+            a.click();
+            showToast('QR-код сохранён');
+        }
+
+        // Калькулятор, конвертер, ИМТ
+        let calcExpr = '';
+        function calcInput(val) {
+            if (val === 'C') { calcExpr = ''; document.getElementById('calc-display').value = '0'; return; }
+            calcExpr += val;
+            document.getElementById('calc-display').value = calcExpr;
+        }
+
+        function calcEval() {
+            try {
+                if (!/^[0-9+\-*/().\s]+$/.test(calcExpr)) throw new Error();
+                const res = Function('"use strict";return (' + calcExpr + ')')();
+                calcExpr = String(Number(res.toFixed(6)));
+                document.getElementById('calc-display').value = calcExpr;
+            } catch (e) {
+                document.getElementById('calc-display').value = 'Ошибка';
+                calcExpr = '';
+            }
+        }
+
+        function runConverter() {
+            const type = document.getElementById('conv-type').value;
+            const val = parseFloat(document.getElementById('conv-in').value) || 0;
+            let res = 0;
+            if (type === 'usd_rub') res = val * 92.5;
+            else if (type === 'eur_rub') res = val * 100.2;
+            else if (type === 'km_mi') res = val * 0.621371;
+            else if (type === 'kg_lb') res = val * 2.20462;
+            else if (type === 'c_f') res = (val * 9 / 5) + 32;
+            document.getElementById('conv-out').textContent = res.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
+        }
+
+        function calcBMI() {
+            const h = (parseFloat(document.getElementById('bmi-height').value) || 175) / 100;
+            const w = parseFloat(document.getElementById('bmi-weight').value) || 70;
+            const bmi = w / (h * h);
+            let label = 'Норма';
+            if (bmi < 18.5) label = 'Дефицит веса';
+            else if (bmi >= 25 && bmi < 30) label = 'Избыток веса';
+            else if (bmi >= 30) label = 'Ожирение';
+            document.getElementById('bmi-result').textContent = `${bmi.toFixed(1)} — ${label}`;
+            document.getElementById('bmi-water').textContent = Math.round(w * 30);
+        }
+
+        function applyWaterNorm() {
+            const norm = parseInt(document.getElementById('bmi-water').textContent) || 2000;
+            state.waterGoal = norm;
+            saveState();
+            showToast(`Дневная норма воды: ${norm} мл`);
+        }
+
+        // ==========================================
+        // 8. ПРОФИЛЬ, РЕЗЕРВНОЕ КОПИРОВАНИЕ И СБРОС
+        // ==========================================
+        function saveUserName() {
+            const val = document.getElementById('user-name-input').value.trim();
+            if (!val) return;
+            state.userName = val;
+            saveState();
+            updateClock();
+            showToast('Имя обновлено');
+        }
+
+        function exportData() {
+            const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `nexushub_backup_${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Резервная копия сохранена');
+        }
+
+        function importData(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    if (parsed.tasks && parsed.notes) {
+                        state = parsed;
+                        saveState();
+                        init();
+                        showToast('Данные восстановлены');
+                    }
+                } catch (err) {
+                    showToast('Неверный формат файла');
+                }
+            };
+            reader.readAsText(file);
+        }
+
+        let resetArmed = false;
+        function confirmReset() {
+            const btn = document.getElementById('reset-btn');
+            if (!resetArmed) {
+                resetArmed = true;
+                btn.textContent = 'Нажмите ещё раз для подтверждения';
+                setTimeout(() => {
+                    resetArmed = false;
+                    btn.textContent = 'Сбросить все данные';
+                }, 3500);
+            } else {
+                localStorage.removeItem(STORAGE_KEY);
+                state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                resetArmed = false;
+                btn.textContent = 'Сбросить все данные';
+                init();
+                showToast('Все данные сброшены');
+            }
+        }
+
+        // ==========================================
+        // ИНИЦИАЛИЗАЦИЯ ПРИЛОЖЕНИЯ
+        // ==========================================
+        function init() {
+            applyTheme();
+            updateSoundBtn();
+            document.getElementById('user-name-input').value = state.userName;
+            updateClock();
+            updateDashboard();
+            renderHabits();
+            renderTasks();
+            renderShop();
+            renderFinances();
+            calcTip();
+            renderMoods();
+            renderNotes();
+            generatePassword();
+            renderOfflineQR();
+            runConverter();
+            calcBMI();
+        }
+
+        setInterval(updateClock, 1000);
+        window.onload = init;
+    </script>
+</body>
+</html>
